@@ -4704,7 +4704,7 @@
             "type": "boolean"
           },
           "offset": {
-            "type": "integer"
+            "type": "number"
           },
           "order_by_choices": {
             "items": {
@@ -6702,7 +6702,7 @@
           },
           "offset": {
             "description": "Dataset offset.",
-            "type": "integer"
+            "type": "number"
           },
           "order_by_choices": {
             "description": "List of order by columns.",
@@ -7388,7 +7388,7 @@
           },
           "offset": {
             "nullable": true,
-            "type": "integer"
+            "type": "number"
           },
           "order_by_choices": {
             "readOnly": true
@@ -8080,7 +8080,7 @@
           },
           "offset": {
             "nullable": true,
-            "type": "integer"
+            "type": "number"
           },
           "partition_column": {
             "maxLength": 250,
@@ -32690,7 +32690,7 @@
                     "metrics": [],
                     "name": {},
                     "normalize_columns": true,
-                    "offset": 1,
+                    "offset": 1.0,
                     "order_by_choices": {},
                     "partition_column": "string",
                     "partition_filter_mapping": {},
@@ -32962,7 +32962,7 @@
                   {}
                 ],
                 "normalize_columns": true,
-                "offset": 1,
+                "offset": 1.0,
                 "partition_column": "string",
                 "partition_mapped_column": "string",
                 "schema": "string",
@@ -33051,7 +33051,7 @@
                     "main_dttm_col": "string",
                     "metrics": [],
                     "normalize_columns": true,
-                    "offset": 1,
+                    "offset": 1.0,
                     "partition_column": "string",
                     "partition_mapped_column": "string",
                     "schema": "string",
