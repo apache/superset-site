@@ -6817,6 +6817,78 @@
         },
         "type": "object"
       },
+      "DatasetBulkCreateResultSchema": {
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "schema": {
+            "nullable": true,
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "created",
+              "skipped",
+              "failed"
+            ],
+            "type": "string"
+          },
+          "table_name": {
+            "type": "string"
+          },
+          "uuid": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DatasetBulkCreateSchema": {
+        "properties": {
+          "catalog": {
+            "maxLength": 250,
+            "nullable": true,
+            "type": "string"
+          },
+          "database": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "tables": {
+            "items": {
+              "$ref": "#/components/schemas/DatasetBulkCreateTable"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "database",
+          "tables"
+        ],
+        "type": "object"
+      },
+      "DatasetBulkCreateTable": {
+        "properties": {
+          "schema": {
+            "maxLength": 250,
+            "nullable": true,
+            "type": "string"
+          },
+          "table_name": {
+            "maxLength": 250,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "table_name"
+        ],
+        "type": "object"
+      },
       "DatasetCacheWarmUpRequestSchema": {
         "properties": {
           "dashboard_id": {
@@ -32072,6 +32144,93 @@
             "lang": "JavaScript",
             "label": "JavaScript",
             "source": "const response = await fetch(\n  \"http://localhost:8088/api/v1/dataset/_info\",\n  {\n    headers: {\n      \"Authorization\": `Bearer ${accessToken}`\n    }\n  }\n);\nconst data = await response.json();\nconsole.log(data);"
+          }
+        ]
+      }
+    },
+    "/api/v1/dataset/bulk": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DatasetBulkCreateSchema"
+              },
+              "example": {
+                "catalog": "string",
+                "database": 1,
+                "tables": [
+                  {}
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "results": {
+                      "items": {
+                        "$ref": "#/components/schemas/DatasetBulkCreateResultSchema"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object"
+                },
+                "example": {
+                  "results": [
+                    {}
+                  ]
+                }
+              }
+            },
+            "description": "Batch processed; inspect each result for its outcome"
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        },
+        "security": [
+          {
+            "jwt": []
+          },
+          {
+            "api_key": []
+          }
+        ],
+        "summary": "Register multiple tables or views as datasets",
+        "tags": [
+          "Datasets"
+        ],
+        "x-codeSamples": [
+          {
+            "lang": "cURL",
+            "label": "cURL",
+            "source": "curl -X POST \"http://localhost:8088/api/v1/dataset/bulk\" \\\n  -H \"Authorization: Bearer $ACCESS_TOKEN\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"key\": \"value\"}'"
+          },
+          {
+            "lang": "Python",
+            "label": "Python",
+            "source": "import requests\n\nresponse = requests.post(\n    \"http://localhost:8088/api/v1/dataset/bulk\",\n    headers={\"Authorization\": \"Bearer \" + access_token},\n    json={\"key\": \"value\"}\n)\nprint(response.json())"
+          },
+          {
+            "lang": "JavaScript",
+            "label": "JavaScript",
+            "source": "const response = await fetch(\n  \"http://localhost:8088/api/v1/dataset/bulk\",\n  {\n    method: \"POST\",\n    headers: {\n      \"Authorization\": `Bearer ${accessToken}`,\n      \"Content-Type\": \"application/json\"\n    },\n    body: JSON.stringify({ key: \"value\" })\n  }\n);\nconst data = await response.json();\nconsole.log(data);"
           }
         ]
       }
