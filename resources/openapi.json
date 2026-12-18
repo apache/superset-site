@@ -2331,7 +2331,7 @@
             "type": "string"
           },
           "time_shift": {
-            "description": "A human-readable date/time string. Please refer to [parsdatetime](https://github.com/bear/parsedatetime) documentation for details on valid values.",
+            "description": "A human-readable date/time shift, applied per row as calendar arithmetic (e.g. `1 month ago`). An empty value applies no shift. Please refer to [parsedatetime](https://github.com/bear/parsedatetime) documentation for details on valid values.",
             "nullable": true,
             "type": "string"
           },
@@ -2427,6 +2427,13 @@
             "description": "Cache timestamp",
             "nullable": true,
             "type": "string"
+          },
+          "collabels": {
+            "description": "A list of column labels, for display purposes",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           },
           "colnames": {
             "description": "A list of column names",
@@ -3554,6 +3561,8 @@
           },
           "datasource_uuid": {
             "format": "uuid",
+            "nullable": true,
+            "readOnly": true,
             "type": "string"
           },
           "description": {
@@ -4286,6 +4295,25 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "ColumnUsageRequestSchema": {
+        "properties": {
+          "columns": {
+            "description": "Names of the dataset columns to look up",
+            "items": {
+              "maxLength": 255,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 500,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "columns"
+        ],
         "type": "object"
       },
       "CssTemplateRestApi.get": {
@@ -5542,6 +5570,11 @@
           "anchor": {
             "description": "A string representing the anchor.",
             "type": "string"
+          },
+          "chartStates": {
+            "description": "An object mapping chart ids to their client-side state, such as table sort order, so the rendered screenshot matches the dashboard.",
+            "nullable": true,
+            "type": "object"
           },
           "dataMask": {
             "additionalProperties": {},
@@ -19085,6 +19118,48 @@
         ]
       }
     },
+    "/api/v1/canvas/draft/notes": {
+      "get": {
+        "description": "For each widget the draft named by the `X-Canvas-Draft` header would save, the plain-text notes its widget type gives the editor before saving, such as what it asks of viewers. Read-only; they never block a commit.",
+        "responses": {
+          "200": {
+            "description": "The widgets that give notes, with their notes"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          }
+        },
+        "security": [
+          {
+            "jwt": []
+          },
+          {
+            "api_key": []
+          }
+        ],
+        "summary": "Get a canvas draft's save notes",
+        "tags": [
+          "Canvases"
+        ],
+        "x-codeSamples": [
+          {
+            "lang": "cURL",
+            "label": "cURL",
+            "source": "curl -X GET \"http://localhost:8088/api/v1/canvas/draft/notes\" \\\n  -H \"Authorization: Bearer $ACCESS_TOKEN\""
+          },
+          {
+            "lang": "Python",
+            "label": "Python",
+            "source": "import requests\n\nresponse = requests.get(\n    \"http://localhost:8088/api/v1/canvas/draft/notes\",\n    headers={\"Authorization\": \"Bearer \" + access_token}\n)\nprint(response.json())"
+          },
+          {
+            "lang": "JavaScript",
+            "label": "JavaScript",
+            "source": "const response = await fetch(\n  \"http://localhost:8088/api/v1/canvas/draft/notes\",\n  {\n    headers: {\n      \"Authorization\": `Bearer ${accessToken}`\n    }\n  }\n);\nconst data = await response.json();\nconsole.log(data);"
+          }
+        ]
+      }
+    },
     "/api/v1/canvas/draft/redo": {
       "post": {
         "description": "Reapplies the request undo last removed. Any new change to the draft discards what was undone, so this does nothing once the draft has moved on in another direction.",
@@ -22835,6 +22910,15 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "description": "Optional optimistic-concurrency guard. Pass the ``ETag`` returned by a prior read of this chart (or of its version list); the restore is refused with 412 if the chart has changed since. Without the header the restore runs unconditionally.",
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -22867,6 +22951,24 @@
           },
           "404": {
             "$ref": "#/components/responses/404"
+          },
+          "412": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                },
+                "example": {
+                  "message": "string"
+                }
+              }
+            },
+            "description": "The chart changed since the version identified by the request's ``If-Match`` header; nothing was restored. The response's ``ETag`` carries the live version: refetch the chart before retrying, since the same request will fail again."
           },
           "422": {
             "$ref": "#/components/responses/422"
@@ -26069,6 +26171,7 @@
                   "string"
                 ],
                 "anchor": "string",
+                "chartStates": {},
                 "dataMask": {},
                 "urlParams": []
               }
@@ -28052,6 +28155,15 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "description": "Optional optimistic-concurrency guard. Pass the ``ETag`` returned by a prior read of this dashboard (or of its version list); the restore is refused with 412 if the dashboard has changed since. Without the header the restore runs unconditionally.",
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -28102,6 +28214,24 @@
               }
             },
             "description": "A chart the restore was linking or unlinking was permanently deleted while the restore ran. Nothing was changed; retry the same request."
+          },
+          "412": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                },
+                "example": {
+                  "message": "string"
+                }
+              }
+            },
+            "description": "The dashboard changed since the version identified by the request's ``If-Match`` header; nothing was restored. The response's ``ETag`` carries the live version: refetch the dashboard before retrying, since the same request will fail again."
           },
           "422": {
             "$ref": "#/components/responses/422"
@@ -33274,6 +33404,101 @@
         ]
       }
     },
+    "/api/v1/dataset/{pk}/column_usage": {
+      "post": {
+        "description": "Read-only. Scans the metrics and calculated columns of the dataset, and the charts and dashboard native filters built on it that the caller can access. A reference found inside SQL is reported with certainty `possible`.",
+        "parameters": [
+          {
+            "description": "The dataset ID",
+            "in": "path",
+            "name": "pk",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ColumnUsageRequestSchema"
+              },
+              "example": {
+                "columns": [
+                  "string"
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "result": {
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                },
+                "example": {
+                  "result": {}
+                }
+              }
+            },
+            "description": "`metrics`, `calculated_columns`, `charts` and `dashboards` lists; every entry maps each matched column to `exact` or `possible`."
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        },
+        "security": [
+          {
+            "jwt": []
+          },
+          {
+            "api_key": []
+          }
+        ],
+        "summary": "List the objects that reference the given dataset columns",
+        "tags": [
+          "Datasets"
+        ],
+        "x-codeSamples": [
+          {
+            "lang": "cURL",
+            "label": "cURL",
+            "source": "curl -X POST \"http://localhost:8088/api/v1/dataset/1/column_usage\" \\\n  -H \"Authorization: Bearer $ACCESS_TOKEN\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"key\": \"value\"}'"
+          },
+          {
+            "lang": "Python",
+            "label": "Python",
+            "source": "import requests\n\nresponse = requests.post(\n    \"http://localhost:8088/api/v1/dataset/1/column_usage\",\n    headers={\"Authorization\": \"Bearer \" + access_token},\n    json={\"key\": \"value\"}\n)\nprint(response.json())"
+          },
+          {
+            "lang": "JavaScript",
+            "label": "JavaScript",
+            "source": "const response = await fetch(\n  \"http://localhost:8088/api/v1/dataset/1/column_usage\",\n  {\n    method: \"POST\",\n    headers: {\n      \"Authorization\": `Bearer ${accessToken}`,\n      \"Content-Type\": \"application/json\"\n    },\n    body: JSON.stringify({ key: \"value\" })\n  }\n);\nconst data = await response.json();\nconsole.log(data);"
+          }
+        ]
+      }
+    },
     "/api/v1/dataset/{pk}/drill_info/": {
       "get": {
         "parameters": [
@@ -34082,6 +34307,15 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "description": "Optional optimistic-concurrency guard. Pass the ``ETag`` returned by a prior read of this dataset (or of its version list); the restore is refused with 412 if the dataset has changed since. Without the header the restore runs unconditionally.",
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -34114,6 +34348,24 @@
           },
           "404": {
             "$ref": "#/components/responses/404"
+          },
+          "412": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                },
+                "example": {
+                  "message": "string"
+                }
+              }
+            },
+            "description": "The dataset changed since the version identified by the request's ``If-Match`` header; nothing was restored. The response's ``ETag`` carries the live version: refetch the dataset before retrying, since the same request will fail again."
           },
           "422": {
             "$ref": "#/components/responses/422"
@@ -34819,6 +35071,30 @@
                   "properties": {
                     "result": {
                       "properties": {
+                        "compatibility_evidence": {
+                          "description": "Optional finite authority for member suggestions. Absent for legacy providers. Unknown or expired evidence must not disable member choices.",
+                          "properties": {
+                            "format_version": {
+                              "type": "integer"
+                            },
+                            "metadata_generation": {
+                              "type": "string"
+                            },
+                            "quality": {
+                              "enum": [
+                                "known",
+                                "partial",
+                                "unknown"
+                              ],
+                              "type": "string"
+                            },
+                            "valid_for_ms": {
+                              "minimum": 0,
+                              "type": "integer"
+                            }
+                          },
+                          "type": "object"
+                        },
                         "compatible_dimensions": {
                           "items": {
                             "type": "string"
@@ -34846,6 +35122,12 @@
                 },
                 "example": {
                   "result": {
+                    "compatibility_evidence": {
+                      "format_version": 1,
+                      "metadata_generation": "string",
+                      "quality": "known",
+                      "valid_for_ms": 0
+                    },
                     "compatible_dimensions": [
                       "string"
                     ],
