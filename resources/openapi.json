@@ -21451,6 +21451,10 @@
                         "datasetId": {
                           "type": "integer"
                         },
+                        "semanticSelectionVersion": {
+                          "description": "For a semantic view, the selection version the filter's column was picked under; a versioned view refuses a filter without its current one.",
+                          "type": "string"
+                        },
                         "semanticViewId": {
                           "type": "integer"
                         },
@@ -21477,6 +21481,7 @@
                   {
                     "column": "string",
                     "datasetId": 1,
+                    "semanticSelectionVersion": "string",
                     "semanticViewId": 1,
                     "timeRange": "string",
                     "values": []
